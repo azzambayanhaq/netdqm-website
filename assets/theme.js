@@ -19,7 +19,7 @@
   function updateMetaColor(theme) {
     const meta = document.querySelector('meta[name="theme-color"]');
     if (!meta) return;
-    meta.setAttribute("content", theme === "light" ? "#f5f8fb" : "#070d18");
+    meta.setAttribute("content", theme === "light" ? "#d9faf6" : "#062c30");
   }
 
   function updateButtons() {
