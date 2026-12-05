@@ -118,7 +118,7 @@ const I18N = {
     "security.lan.title": "Hanya untuk LAN",
     "security.lan.desc": "Jalankan server di jaringan kelas yang dikelola, batasi port 47800 dengan firewall, dan jangan mengekspos server ke internet.",
     "footer.tagline": "Manajemen kelas original untuk lab komputer. Dibuat dengan Python, PySide6, dan asyncio.",
-    "footer.credit": "Dibuat oleh NiceDream Production",
+    "footer.credit": "Dirancang & Dikembangkan oleh NiceDream Production.",
     "footer.product": "Produk",
     "footer.docs": "Dokumentasi",
     "footer.websiteRepo": "Repositori situs",
@@ -331,7 +331,7 @@ sudo ./install-server.sh</code></pre>
         <a href="#troubleshooting">Troubleshooting</a>
       `,
     "footer.tagline": "Original classroom management for computer labs. Built with Python, PySide6, and asyncio.",
-    "footer.credit": "Made by NiceDream Production",
+    "footer.credit": "Designed & Developed by NiceDream Production.",
     "footer.product": "Product",
     "footer.docs": "Documentation",
     "footer.websiteRepo": "Site repository",
