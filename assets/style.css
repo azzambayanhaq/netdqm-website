@@ -194,8 +194,6 @@ code, pre {
 }
 
 .brand img {
-  border-radius: 9px;
-  box-shadow: 0 0 0 1px rgba(15, 163, 168, 0.32);
   object-fit: contain;
 }
 
