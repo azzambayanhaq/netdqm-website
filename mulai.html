@@ -66,12 +66,8 @@
             <div>
               <h3 data-i18n="start.step1.title">Siapkan server</h3>
               <p data-i18n="start.step1.desc">Di Linux, ekstrak paket lalu jalankan pemasang. Pemasang membuat pengguna sistem, virtual environment, konfigurasi, dan layanan systemd.</p>
-              <pre><code>tar -xzf NetDQM-Server-linux-x64.tar.gz
-cd NetDQM-Server-*
-sudo ./install-server.sh</code></pre>
+              <p><a class="text-link" href="panduan.html#server" data-i18n="start.step1.linuxGuide">Buka tutorial instalasi server Linux →</a></p>
               <p class="fine" data-i18n-html="start.step1.windows">Di Windows: jalankan installer server, lalu buka <strong>NetDQM Server</strong> dari Start Menu. Installer menambahkan aturan firewall TCP 47800.</p>
-              <pre><code>sudo -u netdqm /opt/netdqm-server/app/.venv/bin/python -m netdqm.server \
-  --config /etc/netdqm/server.json add-room LAB-A --name "Lab A"</code></pre>
             </div>
           </li>
           <li>

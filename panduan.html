@@ -88,16 +88,41 @@
           <p>Unduh installer Windows untuk pemasangan biasa. Untuk mencoba tanpa instalasi, unduh ZIP portable, ekstrak ke folder tetap, lalu jalankan berkas aplikasi di dalamnya. Komputer Windows tidak perlu memasang Python.</p>
         </section>
         <section id="server">
-          <h2>2. Jalankan server</h2>
-          <h3>Server Linux</h3>
-          <p>Ekstrak paket server Linux dan jalankan pemasang. Pemasang menyiapkan layanan systemd, konfigurasi, dan meminta password server.</p>
+          <h2>2. Pasang dan jalankan server Linux</h2>
+          <p>Panduan ini untuk Ubuntu/Debian 64-bit, termasuk Ubuntu Server 26.10. Paket server ditujukan untuk arsitektur x86_64 dan menggunakan TCP port <code>47800</code>.</p>
+          <h3>Periksa arsitektur dan pasang kebutuhan</h3>
+          <pre><code>uname -m
+sudo apt update
+sudo apt install -y ca-certificates curl tar python3 python3-venv</code></pre>
+          <p>Pastikan <code>uname -m</code> menampilkan <code>x86_64</code>.</p>
+          <h3>Unduh rilis terbaru dan periksa checksum</h3>
+          <pre><code>mkdir -p ~/netdqm-install
+cd ~/netdqm-install
+curl -fL -o NetDQM-Server-linux-x64.tar.gz https://github.com/azzambayanhaq/netdqm-downloads/releases/latest/download/NetDQM-Server-linux-x64.tar.gz
+curl -fL -o SHA256SUMS.txt https://github.com/azzambayanhaq/netdqm-downloads/releases/latest/download/SHA256SUMS.txt
+sha256sum -c --ignore-missing SHA256SUMS.txt</code></pre>
+          <p>Lanjutkan jika checksum paket menampilkan <code>OK</code>.</p>
+          <h3>Ekstrak dan jalankan pemasang</h3>
           <pre><code>tar -xzf NetDQM-Server-linux-x64.tar.gz
 cd NetDQM-Server-*
-sudo ./install-server.sh</code></pre>
-          <p>Untuk memeriksa layanan, jalankan <code>systemctl status netdqm-server</code>. Firewall harus mengizinkan TCP 47800 dari subnet lab.</p>
+NETDQM_INSTALLER="$PWD/install-server.sh"
+sudo mkdir -p /opt/netdqm-server/app
+cd /opt/netdqm-server/app
+sudo bash "$NETDQM_INSTALLER"</code></pre>
+          <p>Jalankan installer dari direktori aplikasi seperti di atas. Ini juga menghindari error <code>No module named netdqm</code> yang dapat terjadi bila installer paket 1.0.5 dijalankan dari direktori ekstraksi. Installer membuat pengguna sistem, memasang aplikasi dan dependensi, meminta ID/nama ruangan serta password server, lalu mengaktifkan layanan systemd.</p>
+          <h3>Pastikan server berjalan</h3>
+          <pre><code>sudo systemctl is-active netdqm-server.service
+sudo systemctl status netdqm-server.service --no-pager
+sudo ss -ltnp | grep ':47800'
+hostname -I
+sudo journalctl -u netdqm-server.service -n 50 --no-pager</code></pre>
+          <p>Status yang diharapkan adalah <code>active</code> dan port <code>:47800</code> terlihat mendengarkan. Gunakan IP LAN dari <code>hostname -I</code> di Console dan Agent, bukan <code>127.0.0.1</code>.</p>
+          <p>Jika UFW aktif, batasi akses ke subnet lab (ganti contoh subnet):</p>
+          <pre><code>sudo ufw status
+sudo ufw allow from 192.168.1.0/24 to any port 47800 proto tcp</code></pre>
+          <p>Jangan membuka port 47800 ke internet. Samakan IP, port, password, dan ID ruangan di Console dan Agent. Log langsung dapat dilihat dengan <code>sudo journalctl -u netdqm-server.service -f</code>; tekan <kbd>Ctrl</kbd>+<kbd>C</kbd> untuk berhenti. Jika layanan gagal aktif, periksa <code>sudo journalctl -u netdqm-server.service -n 100 --no-pager</code>. Untuk mengulang instalasi yang sempat gagal dengan error <code>No module named netdqm</code>, jalankan lagi installer dari direktori <code>/opt/netdqm-server/app</code> sesuai langkah di atas.</p>
           <h3>Server Windows</h3>
-          <p>Jalankan installer Server, lalu buka <strong>NetDQM Server</strong> dari Start Menu. Pada pemakaian pertama, buat password server. Installer menambahkan aturan firewall TCP 47800.</p>
-          <p>Biarkan jendela server berjalan selama kelas. Simpan password dengan aman; konsol guru dan agent harus memakai password yang sama.</p>
+          <p>Jalankan installer Server, lalu buka <strong>NetDQM Server</strong> dari Start Menu. Installer menambahkan aturan firewall TCP 47800.</p>
         </section>
         <section id="konsol">
           <h2>3. Hubungkan konsol guru</h2>

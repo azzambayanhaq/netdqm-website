@@ -95,52 +95,57 @@ jangan jalankan berkas tersebut; unduh ulang dari halaman rilis resmi.
 
 ### Linux (disarankan)
 
-Prasyarat: Linux 64-bit, Python 3.10+, dan modul `venv`.
-
-Debian/Ubuntu:
+Prasyarat: Ubuntu/Debian 64-bit (`x86_64`) dan akses internet untuk memasang dependensi. Paket server terbaru mendukung Python 3.10 atau lebih baru.
 
 ```bash
+uname -m
 sudo apt update
-sudo apt install -y python3 python3-venv
+sudo apt install -y ca-certificates curl tar python3 python3-venv
 ```
 
-Ekstrak dan jalankan pemasang:
+Pastikan `uname -m` menampilkan `x86_64`. Unduh paket dan checksum rilis terbaru, lalu verifikasi:
+
+```bash
+mkdir -p ~/netdqm-install
+cd ~/netdqm-install
+curl -fL -o NetDQM-Server-linux-x64.tar.gz https://github.com/azzambayanhaq/netdqm-downloads/releases/latest/download/NetDQM-Server-linux-x64.tar.gz
+curl -fL -o SHA256SUMS.txt https://github.com/azzambayanhaq/netdqm-downloads/releases/latest/download/SHA256SUMS.txt
+sha256sum -c --ignore-missing SHA256SUMS.txt
+```
+
+Lanjutkan bila checksum paket menunjukkan `OK`. Ekstrak paket lalu jalankan installer dari direktori aplikasi berikut. Menjalankannya dari direktori ini menghindari error `No module named netdqm` pada installer paket Linux 1.0.5. Jika proses sebelumnya sudah gagal dengan error tersebut, ulangi dari perintah `NETDQM_INSTALLER=...` setelah mengekstrak paket kembali.
 
 ```bash
 tar -xzf NetDQM-Server-linux-x64.tar.gz
 cd NetDQM-Server-*
-sudo ./install-server.sh
+NETDQM_INSTALLER="$PWD/install-server.sh"
+sudo mkdir -p /opt/netdqm-server/app
+cd /opt/netdqm-server/app
+sudo bash "$NETDQM_INSTALLER"
 ```
 
-Pemasang akan:
+Saat diminta, isi ID ruangan, nama ruangan, dan password server. Simpan password: Console dan Agent harus memakai password dan ID ruangan yang sama. Installer membuat pengguna sistem `netdqm`, menyalin aplikasi ke `/opt/netdqm-server/app`, membuat virtual environment, menyimpan konfigurasi di `/etc/netdqm/server.json`, lalu memasang dan menjalankan layanan systemd.
 
-1. Membuat pengguna sistem `netdqm`.
-2. Menyalin aplikasi ke `/opt/netdqm-server/app`.
-3. Membuat virtual environment dan memasang dependensi server.
-4. Membuat konfigurasi `/etc/netdqm/server.json` dan meminta password server.
-5. Memasang layanan systemd `netdqm-server` dan menjalankannya.
-
-Tambahkan ruangan:
+Pastikan layanan aktif, port mendengarkan, dan catat IP server:
 
 ```bash
-sudo -u netdqm /opt/netdqm-server/app/.venv/bin/python -m netdqm.server \
-  --config /etc/netdqm/server.json add-room LAB-A --name "Lab A"
+sudo systemctl is-active netdqm-server.service
+sudo systemctl status netdqm-server.service --no-pager
+sudo ss -ltnp | grep ':47800'
+hostname -I
+sudo journalctl -u netdqm-server.service -n 50 --no-pager
 ```
 
-Periksa status dan log:
+Status yang diharapkan adalah `active`, dengan server mendengarkan pada TCP `47800`. Gunakan IP LAN yang ditampilkan oleh `hostname -I` pada Console dan Agent. Untuk mengikuti log langsung, jalankan `sudo journalctl -u netdqm-server.service -f` dan tekan `Ctrl+C` untuk berhenti. Jika layanan gagal aktif, periksa `sudo journalctl -u netdqm-server.service -n 100 --no-pager`.
+
+Bila UFW aktif, batasi firewall ke subnet lab (ganti contoh subnet):
 
 ```bash
-systemctl status netdqm-server
-journalctl -u netdqm-server -f
-```
-
-Buka firewall hanya untuk subnet lab, misalnya dengan `ufw`:
-
-```bash
+sudo ufw status
 sudo ufw allow from 192.168.1.0/24 to any port 47800 proto tcp
 ```
 
-Sesuaikan subnet dengan jaringan lab Anda. Jangan membuka port 47800 ke internet.
+Jangan membuka port 47800 ke internet.
 
 ### Windows (opsional)
 

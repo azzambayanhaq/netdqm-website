@@ -73,7 +73,7 @@ const I18N = {
     "dl.eyebrow": "Rilis resmi",
     "dl.title": "Unduh NetDQM",
     "dl.lead": "Pilih peran komputer. Installer Windows paling mudah; paket portable tidak memerlukan instalasi. Server Linux dipasang dari source dengan skrip systemd.",
-    "dl.version": "Versi 1.0.4 menyertakan UI Console baru: kartu siswa interaktif, log aktivitas, dan notifikasi.",
+    "dl.version": "Versi rilis terbaru: 1.0.5.",
     "dl.windows": "Windows x64",
     "dl.serverTag": "Linux / Windows",
     "dl.agent.title": "Agent Siswa",
@@ -91,13 +91,15 @@ const I18N = {
     "dl.checksums": "Checksum SHA-256",
     "dl.releases": "Semua rilis",
     "dl.guide": "Panduan unduh",
+    "dl.linuxGuide": "Tutorial instalasi server Linux",
     "dl.smartscreen.title": "Executable belum ditandatangani",
     "dl.smartscreen.text": "Windows SmartScreen dapat menampilkan peringatan saat file pertama kali dibuka. Klik <em>More info</em> lalu <em>Run anyway</em> hanya jika file berasal dari rilis resmi NetDQM. Bandingkan checksum dengan SHA256SUMS.txt bila ragu.",
     "start.eyebrow": "Dalam tiga langkah",
     "start.title": "Mulai kelas pertama",
     "start.lead": "Siapkan server di satu komputer, pasang konsol di komputer guru, lalu pasang agent di setiap komputer siswa. Semua harus berada di jaringan lab yang sama.",
     "start.step1.title": "Siapkan server",
-    "start.step1.desc": "Di Linux, ekstrak paket lalu jalankan pemasang. Pemasang membuat pengguna sistem, virtual environment, konfigurasi, dan layanan systemd.",
+    "start.step1.desc": "Pasang server Linux dengan panduan langkah demi langkah, dari unduhan hingga memastikan layanan aktif.",
+    "start.step1.linuxGuide": "Buka tutorial instalasi server Linux →",
     "start.step1.windows": "Di Windows: jalankan installer server, lalu buka <strong>NetDQM Server</strong> dari Start Menu. Installer menambahkan aturan firewall TCP 47800.",
     "start.step2.title": "Hubungkan konsol guru",
     "start.step2.desc": "Pasang konsol, buka aplikasi, lalu isi alamat server, port, password, nama tutor, dan ruangan.",
@@ -117,6 +119,81 @@ const I18N = {
     "security.privacy.desc": "Tidak ada data yang dikirim ke pihak ketiga. Database, log, rekaman, dan konfigurasi disimpan di komputer server serta client Anda.",
     "security.lan.title": "Hanya untuk LAN",
     "security.lan.desc": "Jalankan server di jaringan kelas yang dikelola, batasi port 47800 dengan firewall, dan jangan mengekspos server ke internet.",
+    "guide.content": `
+        <section id="persiapan">
+          <h2>1. Persiapkan jaringan lab</h2>
+          <p>NetDQM terdiri dari satu <strong>server</strong>, satu konsol guru, dan agent pada setiap komputer siswa. Semuanya harus terhubung ke jaringan lokal yang sama. Port bawaan adalah <strong>TCP 47800</strong>.</p>
+          <div class="guide-callout">Gunakan IP tetap atau DHCP reservation untuk server. Jangan membuka port server langsung ke internet.</div>
+          <p>Unduh installer Windows untuk pemasangan biasa. Paket portable dapat dijalankan setelah diekstrak, tanpa memasang Python.</p>
+        </section>
+        <section id="server">
+          <h2>2. Pasang dan jalankan server Linux</h2>
+          <p>Panduan ini untuk Ubuntu/Debian 64-bit, termasuk Ubuntu Server 26.10. Paket server ditujukan untuk arsitektur x86_64 dan memakai TCP port <code>47800</code>.</p>
+          <h3>Periksa arsitektur dan pasang kebutuhan</h3>
+          <pre><code>uname -m
+sudo apt update
+sudo apt install -y ca-certificates curl tar python3 python3-venv</code></pre>
+          <p>Pastikan perintah pertama menampilkan <code>x86_64</code>.</p>
+          <h3>Unduh paket terbaru dan periksa checksum</h3>
+          <pre><code>mkdir -p ~/netdqm-install
+cd ~/netdqm-install
+curl -fL -o NetDQM-Server-linux-x64.tar.gz https://github.com/azzambayanhaq/netdqm-downloads/releases/latest/download/NetDQM-Server-linux-x64.tar.gz
+curl -fL -o SHA256SUMS.txt https://github.com/azzambayanhaq/netdqm-downloads/releases/latest/download/SHA256SUMS.txt
+sha256sum -c --ignore-missing SHA256SUMS.txt</code></pre>
+          <p>Lanjutkan jika checksum paket menampilkan <code>OK</code>.</p>
+          <h3>Ekstrak dan jalankan pemasang</h3>
+          <pre><code>tar -xzf NetDQM-Server-linux-x64.tar.gz
+cd NetDQM-Server-*
+NETDQM_INSTALLER="$PWD/install-server.sh"
+sudo mkdir -p /opt/netdqm-server/app
+cd /opt/netdqm-server/app
+sudo bash "$NETDQM_INSTALLER"</code></pre>
+          <p>Jalankan installer dari direktori aplikasi seperti di atas. Ini juga menghindari error <code>No module named netdqm</code> yang dapat terjadi jika installer paket 1.0.5 dijalankan dari direktori ekstraksi. Installer menyiapkan pengguna sistem, aplikasi, virtual environment, dan layanan systemd.</p>
+          <h3>Isi konfigurasi awal</h3>
+          <p>Saat diminta, masukkan ID ruangan, nama ruangan, dan password server. Simpan password dengan aman. Console dan semua Agent harus menggunakan password serta ID ruangan yang sama.</p>
+          <h3>Pastikan server aktif</h3>
+          <pre><code>sudo systemctl is-active netdqm-server.service
+sudo systemctl status netdqm-server.service --no-pager
+sudo ss -ltnp | grep ':47800'
+hostname -I
+sudo journalctl -u netdqm-server.service -n 50 --no-pager</code></pre>
+          <p>Status yang diharapkan adalah <code>active</code> dan server mendengarkan pada <code>:47800</code>. Gunakan IP LAN yang ditampilkan <code>hostname -I</code> di Console dan Agent, bukan <code>127.0.0.1</code>.</p>
+          <p>Jika UFW aktif, izinkan akses hanya dari subnet lab (ganti contoh subnet berikut):</p>
+          <pre><code>sudo ufw status
+sudo ufw allow from 192.168.1.0/24 to any port 47800 proto tcp</code></pre>
+          <p>Jangan membuka port 47800 ke internet. Untuk melihat log langsung, jalankan <code>sudo journalctl -u netdqm-server.service -f</code>, lalu tekan <kbd>Ctrl</kbd>+<kbd>C</kbd> untuk berhenti. Jika layanan gagal aktif, lihat <code>sudo journalctl -u netdqm-server.service -n 100 --no-pager</code>. Bila sebelumnya muncul error <code>No module named netdqm</code>, ulangi installer dari direktori <code>/opt/netdqm-server/app</code> menggunakan langkah di atas.</p>
+          <h3>Server Windows</h3>
+          <p>Alternatifnya, jalankan installer Server di Windows lalu buka <strong>NetDQM Server</strong> dari Start Menu. Installer menambahkan aturan firewall TCP 47800.</p>
+        </section>
+        <section id="konsol">
+          <h2>3. Hubungkan konsol guru</h2>
+          <ol><li>Pasang atau ekstrak <strong>NetDQM Console</strong> di komputer guru, lalu jalankan.</li><li>Masukkan alamat IP server dan port <code>47800</code>.</li><li>Masukkan password server, nama tutor, dan ID ruangan.</li><li>Klik <strong>Hubungkan</strong>. Kartu siswa muncul setelah agent tersambung.</li></ol>
+          <p>ID ruangan harus sama pada server, konsol, dan semua agent kelas tersebut.</p>
+        </section>
+        <section id="agent">
+          <h2>4. Hubungkan komputer siswa</h2>
+          <ol><li>Pasang atau ekstrak <strong>NetDQM Agent</strong> di setiap komputer siswa.</li><li>Jalankan agent, buka ikon NetDQM di area notifikasi, lalu pilih <strong>Pengaturan</strong>.</li><li>Masukkan alamat server, port, password, nama komputer, dan ID ruangan yang sama.</li><li>Simpan pengaturan dan aktifkan mulai otomatis saat login.</li></ol>
+        </section>
+        <section id="fitur">
+          <h2>5. Gunakan fitur kelas</h2>
+          <table class="guide-table"><thead><tr><th>Fitur</th><th>Cara memulai</th></tr></thead><tbody><tr><td>Pilih siswa</td><td>Klik kartu siswa; gunakan Ctrl+klik untuk memilih beberapa siswa.</td></tr><tr><td>Lihat layar</td><td>Klik dua kali kartu atau pilih <strong>Remote Pantau</strong>.</td></tr><tr><td>Siaran layar</td><td>Pilih <strong>Siaran Layar</strong>, tentukan siswa, lalu mulai.</td></tr><tr><td>Chat dan file</td><td>Gunakan tab Chat atau perintah <strong>Kirim File</strong>.</td></tr><tr><td>Kunci atau blank</td><td>Pilih komputer lalu gunakan Kunci Layar atau Blank; buka kembali setelah aktivitas selesai.</td></tr><tr><td>Kuis</td><td>Buka <strong>Kelola Kuis</strong>, buat soal, simpan, lalu mulai kuis.</td></tr><tr><td>Absensi</td><td>Buka <strong>Absensi</strong> untuk melihat dan mengekspor data.</td></tr></tbody></table>
+          <div class="guide-callout">Uji koneksi, chat, transfer file, dan satu kuis pada beberapa komputer sebelum memasang agent di seluruh lab.</div>
+        </section>
+        <section id="troubleshooting">
+          <h2>6. Jika komputer siswa belum muncul</h2>
+          <ul><li>Pastikan server aktif dan dapat dijangkau melalui jaringan lab.</li><li>Pastikan firewall mengizinkan TCP 47800.</li><li>Samakan alamat server, password, dan ID ruangan.</li><li>Mulai ulang agent setelah pengaturan diubah.</li></ul>
+          <div class="hero-actions"><a class="btn btn-ghost" href="https://github.com/azzambayanhaq/netdqm-website/blob/main/DOWNLOAD.md">Panduan unduh dan pemasangan</a><a class="btn btn-ghost" href="https://github.com/azzambayanhaq/netdqm-website/blob/main/TUTORIAL-WINDOWS.md">Tutorial Windows lengkap</a></div>
+        </section>
+      `,
+    "guide.toc": `
+        <strong>Dalam panduan ini</strong>
+        <a href="#persiapan">Persiapan jaringan</a>
+        <a href="#server">Pasang dan jalankan server Linux</a>
+        <a href="#konsol">Hubungkan konsol</a>
+        <a href="#agent">Hubungkan agent siswa</a>
+        <a href="#fitur">Fitur kelas</a>
+        <a href="#troubleshooting">Pemecahan masalah</a>
+      `,
     "footer.tagline": "Manajemen kelas original untuk lab komputer. Dibuat dengan Python, PySide6, dan asyncio.",
     "footer.credit": "Dirancang & Dikembangkan oleh NiceDream Production.",
     "footer.product": "Produk",
@@ -207,7 +284,7 @@ const I18N = {
     "dl.eyebrow": "Official releases",
     "dl.title": "Download NetDQM",
     "dl.lead": "Choose the role for each computer. The Windows installer is easiest; portable packages need no installation. The Linux server installs from source with a systemd script.",
-    "dl.version": "Version 1.0.4 includes the refreshed Console UI with interactive student cards, activity log, and notifications.",
+    "dl.version": "Latest release: 1.0.5.",
     "dl.windows": "Windows x64",
     "dl.serverTag": "Linux / Windows",
     "dl.agent.title": "Student Agent",
@@ -225,13 +302,15 @@ const I18N = {
     "dl.checksums": "SHA-256 checksums",
     "dl.releases": "All releases",
     "dl.guide": "Download guide",
+    "dl.linuxGuide": "Linux server installation tutorial",
     "dl.smartscreen.title": "Executables are not code-signed",
     "dl.smartscreen.text": "Windows SmartScreen may warn you the first time you open a file. Click <em>More info</em> and then <em>Run anyway</em> only if the file came from the official NetDQM release. Compare checksums with SHA256SUMS.txt if unsure.",
     "start.eyebrow": "In three steps",
     "start.title": "Start your first class",
     "start.lead": "Set up the server on one computer, install the console on the teacher computer, then install the agent on every student computer. All of them must be on the same lab network.",
     "start.step1.title": "Prepare the server",
-    "start.step1.desc": "On Linux, extract the package and run the installer. It creates the system user, virtual environment, configuration, and systemd service.",
+    "start.step1.desc": "Install the Linux server with a step-by-step guide, from download to confirming the service is running.",
+    "start.step1.linuxGuide": "Open the Linux server installation tutorial →",
     "start.step1.windows": "On Windows: run the server installer, then open <strong>NetDQM Server</strong> from the Start Menu. The installer adds the TCP 47800 firewall rule.",
     "start.step2.title": "Connect the teacher console",
     "start.step2.desc": "Install the console, open it, then fill in the server address, port, password, teacher name, and room.",
@@ -259,16 +338,45 @@ const I18N = {
           <p>Download the Windows installer for a normal installation. To try it without installing, download the portable ZIP, extract it to a permanent folder, and run the application file inside. Windows computers do not need Python.</p>
         </section>
         <section id="server">
-          <h2>2. Run the server</h2>
-          <h3>Linux server</h3>
-          <p>Extract the Linux server package and run the installer. The installer sets up the systemd service and configuration, then asks for the server password.</p>
+          <h2>2. Install and run the Linux server</h2>
+          <p>This guide is for 64-bit Ubuntu/Debian (including Ubuntu Server 26.10). Internet access is needed while downloading dependencies. The NetDQM server package targets x86_64 and uses TCP port <code>47800</code>.</p>
+          <h3>Check the architecture and install prerequisites</h3>
+          <pre><code>uname -m
+sudo apt update
+sudo apt install -y ca-certificates curl tar python3 python3-venv</code></pre>
+          <p>Make sure the first command prints <code>x86_64</code>. If it prints something else, this Linux x64 package is not compatible.</p>
+          <h3>Download the latest package and verify its checksum</h3>
+          <pre><code>mkdir -p ~/netdqm-install
+cd ~/netdqm-install
+curl -fL -o NetDQM-Server-linux-x64.tar.gz https://github.com/azzambayanhaq/netdqm-downloads/releases/latest/download/NetDQM-Server-linux-x64.tar.gz
+curl -fL -o SHA256SUMS.txt https://github.com/azzambayanhaq/netdqm-downloads/releases/latest/download/SHA256SUMS.txt
+sha256sum -c --ignore-missing SHA256SUMS.txt</code></pre>
+          <p>Continue only when the package checksum reports <code>OK</code>.</p>
+          <h3>Extract the package and run the installer</h3>
           <pre><code>tar -xzf NetDQM-Server-linux-x64.tar.gz
 cd NetDQM-Server-*
-sudo ./install-server.sh</code></pre>
-          <p>To check the service, run <code>systemctl status netdqm-server</code>. The firewall must allow TCP 47800 from the lab subnet.</p>
+NETDQM_INSTALLER="$PWD/install-server.sh"
+sudo mkdir -p /opt/netdqm-server/app
+cd /opt/netdqm-server/app
+sudo bash "$NETDQM_INSTALLER"</code></pre>
+          <p>Run the installer from the application directory as shown above. This also avoids the <code>No module named netdqm</code> error that can occur when running the version 1.0.5 package installer from its extraction directory. The installer prepares the system user, application, virtual environment, and systemd service.</p>
+          <h3>Enter the initial configuration</h3>
+          <p>When prompted, enter the room ID, room name, and server password. Store the password safely; the teacher Console and all Agents must use the same values. Let the installer finish.</p>
+          <h3>Confirm the server is active and listening</h3>
+          <pre><code>sudo systemctl is-active netdqm-server.service
+sudo systemctl status netdqm-server.service --no-pager
+sudo ss -ltnp | grep ':47800'
+hostname -I
+sudo journalctl -u netdqm-server.service -n 50 --no-pager</code></pre>
+          <p>The expected status is <code>active</code>, and the server socket should listen on <code>:47800</code>. The <code>hostname -I</code> command prints the server IP address; use its LAN address in Console and Agent, not <code>127.0.0.1</code>.</p>
+          <p>If UFW is active, allow access only from the lab subnet (replace the example subnet with yours):</p>
+          <pre><code>sudo ufw status
+sudo ufw allow from 192.168.1.0/24 to any port 47800 proto tcp</code></pre>
+          <p>Do not expose port 47800 to the internet. In Console and Agent, use the same IP address, port <code>47800</code>, server password, and room ID. To follow logs live, run <code>sudo journalctl -u netdqm-server.service -f</code>; press <kbd>Ctrl</kbd>+<kbd>C</kbd> to stop following the log.</p>
+          <h3>If the service does not start</h3>
+          <p>Read the latest error with <code>sudo journalctl -u netdqm-server.service -n 100 --no-pager</code>. If an earlier installation stopped with <code>No module named netdqm</code>, return to the extracted package directory and rerun the installer from <code>/opt/netdqm-server/app</code> as shown above.</p>
           <h3>Windows server</h3>
-          <p>Run the Server installer, then open <strong>NetDQM Server</strong> from the Start Menu. On first use, create the server password. The installer adds the TCP 47800 firewall rule.</p>
-          <p>Leave the server window running during class. Store the password safely; the teacher console and agents must use the same password.</p>
+          <p>Alternatively, run the Server installer on Windows, then open <strong>NetDQM Server</strong> from the Start Menu. The installer adds the TCP 47800 firewall rule.</p>
         </section>
         <section id="konsol">
           <h2>3. Connect the teacher console</h2>
@@ -324,7 +432,7 @@ sudo ./install-server.sh</code></pre>
     "guide.toc": `
         <strong>In this guide</strong>
         <a href="#persiapan">Network preparation</a>
-        <a href="#server">Run the server</a>
+        <a href="#server">Install and run the Linux server</a>
         <a href="#konsol">Connect the console</a>
         <a href="#agent">Connect student agents</a>
         <a href="#fitur">Classroom features</a>
